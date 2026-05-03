@@ -1,0 +1,59 @@
+name: Build C# EXE
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+    
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: '8.0'
+    
+    - name: Create C# project
+      run: |
+        @"
+        using System;
+        using System.Diagnostics;
+        
+        class Program
+        {
+            static void Main()
+            {
+                Process.Start(`"explorer.exe`", @`"C:\Games\gamessteam`");
+            }
+        }
+        "@ | Out-File -FilePath Program.cs -Encoding UTF8
+    
+    - name: Create csproj file
+      run: |
+        @"
+        <Project Sdk=`"Microsoft.NET.Sdk`">
+          <PropertyGroup>
+            <OutputType>Exe</OutputType>
+            <TargetFramework>net8.0</TargetFramework>
+            <ImplicitUsings>disable</ImplicitUsings>
+            <Nullable>disable</Nullable>
+            <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+            <PublishSingleFile>true</PublishSingleFile>
+            <SelfContained>false</SelfContained>
+          </PropertyGroup>
+        </Project>
+        "@ | Out-File -FilePath App.csproj -Encoding UTF8
+    
+    - name: Build EXE
+      run: dotnet publish App.csproj -c Release -o output /p:DebugType=none /p:DebugSymbols=false
+    
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: OpenFolderApp
+        path: output/App.exe
